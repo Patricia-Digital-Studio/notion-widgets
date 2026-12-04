@@ -146,7 +146,7 @@
         // a few soft, brighter stars
         for (let i = 0; i < 4; i++) {
           let x = rand() * w, y = rand() * h;
-          if (Math.abs(x - w / 2) < w * 0.28) x = x < w / 2 ? x - w * 0.28 : x + w * 0.28;
+          const clear = textHalfW + 36; if (Math.abs(x - w / 2) < clear) x = x < w / 2 ? w / 2 - clear - rand() * (w / 2 - clear - 20) : w / 2 + clear + rand() * (w / 2 - clear - 20);
           x = Math.min(w - 20, Math.max(20, x));
           const glow = ctx.createRadialGradient(x, y, 0, x, y, 14);
           glow.addColorStop(0, "rgba(255,255,255,0.35)"); glow.addColorStop(1, "rgba(255,255,255,0)");
