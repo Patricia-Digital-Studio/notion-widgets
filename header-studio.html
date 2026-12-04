@@ -59,12 +59,12 @@
   (() => {
     // ---------- edit me ----------
     const PRESETS = [
-      { file: "compendium-banner", eyebrow: "Your living grimoire", title: "The Witch’s Compendium", size: "banner" },
-      { file: "intentions",        eyebrow: "Today",                title: "Intentions",             size: "column" },
-      { file: "divination",        eyebrow: "Read the signs",       title: "Divination",             size: "column" },
-      { file: "the-craft",         eyebrow: "Grimoire",             title: "The Craft",              size: "column" },
-      { file: "astrology",         eyebrow: "As above, so below",   title: "Astrology",              size: "column" },
-      { file: "astro-calendar",    eyebrow: "The year ahead",       title: "Astro Calendar",         size: "banner" }
+      { file: "compendium-banner", eyebrow: "", title: "The Witch’s Compendium", size: "banner" },
+      { file: "intentions",        eyebrow: "",                title: "Intentions",             size: "column" },
+      { file: "divination",        eyebrow: "",       title: "Divination",             size: "column" },
+      { file: "the-craft",         eyebrow: "",             title: "The Craft",              size: "column" },
+      { file: "astrology",         eyebrow: "",   title: "Astrology",              size: "column" },
+      { file: "astro-calendar",    eyebrow: "",       title: "Astro Calendar",         size: "banner" }
     ];
 
     // width × height in CSS px (exported at SCALE×)
@@ -122,12 +122,12 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
       // size the title to the canvas: as large as the height allows, but never wider than 78% of the width
-      let titleSize = h * 0.36;
+      let titleSize = h * (d.eyebrow ? 0.36 : 0.42);
       ctx.font = `500 ${titleSize}px "Cormorant Unicase", "Cormorant", Georgia, serif`;
       ctx.letterSpacing = "0px";
       const measured = ctx.measureText(d.title || " ").width;
       if (measured > w * 0.86) titleSize *= (w * 0.86) / measured;
-      const textHalfW = Math.max(ctx.measureText(d.title || " ").width * (titleSize / (h * 0.36)), titleSize * 3.6) / 2;
+      const textHalfW = Math.max(ctx.measureText(d.title || " ").width * (titleSize / (h * (d.eyebrow ? 0.36 : 0.42))), titleSize * 3.6) / 2;
 
       if (theme.stars) {
         const rand = rng(d.title + d.size);
@@ -160,7 +160,8 @@
       const eyebrowSize = Math.max(titleSize * 0.22, h * 0.07);
       const gap = titleSize * 0.2;
       const ornamentH = titleSize * 0.18;
-      const blockH = eyebrowSize + gap + titleSize + gap * 1.1 + ornamentH;
+      const eyebrowH = d.eyebrow ? eyebrowSize + gap : 0;
+      const blockH = eyebrowH + titleSize + gap * 1.1 + ornamentH;
       let y = (h - blockH) / 2;
 
       ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -171,7 +172,7 @@
         ctx.fillStyle = theme.muted;
         ctx.fillText(d.eyebrow.toUpperCase(), w / 2 + eyebrowSize * 0.11, y);
       }
-      y += eyebrowSize + gap;
+      y += eyebrowH;
 
       ctx.font = `500 ${titleSize}px "Cormorant Unicase", "Cormorant", Georgia, serif`;
       ctx.letterSpacing = "0px";
