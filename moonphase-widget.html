@@ -10,9 +10,6 @@
     No API, no hotlinked images — nothing on another server can break it.
 
     URL options (combine with &):
-      ?theme=dark      night-sky card (default)
-      ?theme=light     soft parchment card for light Notion pages
-      ?theme=clear     transparent background, follows the viewer's light/dark setting
       ?hemisphere=south  mirror the moon for southern-hemisphere viewers
       ?compact         moon + phase name only
       ?intention=off   hide the phase intention line
@@ -22,7 +19,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@400;500;600&family=Cormorant:ital,wght@0,400;0,500;1,400&family=Nunito+Sans:opsz,wght@6..12,300..600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: radial-gradient(120% 90% at 20% 0%, #2a3350 0%, #161b2e 45%, #0d1020 100%);
+      color-scheme: dark;
+      --bg: transparent;
       --text: #ecebf2;
       --muted: rgba(236, 235, 242, 0.68);
       --rule: rgba(236, 235, 242, 0.18);
@@ -34,30 +32,9 @@
       --limb: transparent;
       --stars: 1;
     }
-    body.theme-light {
-      --bg: linear-gradient(160deg, #f6f2ea 0%, #ebe5da 100%);
-      --text: #2b2a33;
-      --muted: rgba(43, 42, 51, 0.66);
-      --rule: rgba(43, 42, 51, 0.16);
-      --chip: rgba(43, 42, 51, 0.06);
-      --accent: #5f6b5a;
-      --moon-shadow: #3a3d4f;
-      --moon-shadow-opacity: 0.92;
-      --glow: rgba(60, 60, 90, 0.10);
-      --limb: rgba(43, 42, 51, 0.28);
-      --stars: 0;
-    }
-    body.theme-clear { --bg: transparent; --stars: 0; --glow: rgba(160, 165, 190, 0.18); }
-    @media (prefers-color-scheme: light) {
-      body.theme-clear {
-        --text: #2b2a33; --muted: rgba(43, 42, 51, 0.66); --rule: rgba(43, 42, 51, 0.16);
-        --chip: rgba(43, 42, 51, 0.06); --accent: #5f6b5a; --moon-shadow: #3a3d4f;
-        --moon-shadow-opacity: 0.92; --limb: rgba(43, 42, 51, 0.28);
-      }
-    }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; }
+    html, body { margin: 0; height: 100%; background: transparent; }
     body {
       display: flex; align-items: center; justify-content: center;
       font-family: "Nunito Sans", system-ui, sans-serif;
@@ -74,7 +51,6 @@
       border-radius: 14px;
       background: var(--bg);
     }
-    body.theme-clear .card { border-radius: 0; }
 
     /* hand-placed stars, no image needed */
     .card::before {
@@ -203,8 +179,6 @@
   (() => {
     // ---------- options ----------
     const q = new URLSearchParams(location.search);
-    const theme = (q.get("theme") || "dark").toLowerCase();
-    document.body.classList.add("theme-" + (["dark", "light", "clear"].includes(theme) ? theme : "dark"));
     if (q.has("compact")) document.body.classList.add("compact");
     if (q.get("intention") === "off") document.body.classList.add("no-intention");
     const south = (q.get("hemisphere") || "").toLowerCase().startsWith("s");
