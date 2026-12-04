@@ -1,193 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Affirmations</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Cormorant+Unicase:wght@300;400;500;600;700&family=Cormorant:ital,wght@0,300..700;1,300..700&family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap" rel="stylesheet">
-<style>
-  body {
-  display: flex;
-  justify-content: top;
-  align-items: center;
-  flex-direction: column;
-}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Witchy Affirmations</title>
+  <!--
+    Wyldwood Grove · Affirmations Widget
+    Self-contained: no images or data from other servers (only Google Fonts, with fallbacks).
 
-.full-table {
-  display: table;
-  height: 100%;
-  width: 100%;
-}
-
-.table-cell {
-  display: table-cell;
-  vertical-align: middle;
-  text-align: center;
-}
-
-.card {
-  padding: 10px 25px 10px 25px;
-  border-radius: 10px;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url("https://images.unsplash.com/photo-1628498188873-579210ce622e?q=80&w=1854&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D")
-    no-repeat center;
-  background-size: cover;
-  color: #fff;
-  display: inline-block;
-  width: 600px;
-  min-height: 200px;
-}
-
-#quotation {
-  font-family: "Cormorant Unicase", serif;
-  font-size: 2rem;
-  line-height: 1.2;
-  background-color: rgb(255,255,255,0.3);
-  padding: 5px 25px;
-  border-radius: 15px;
-  hanging-punctuation: first;
-}
-
-button {
-  font-family: "Cormorant Unicase", serif;
-  display: block;
-  padding: 0.5rem;
-  outline: none;
-  font-size: 0.8rem;
-  color: #fff;
-  background: none;
-  border: 0px;
-  border-top: 1px solid rgb(255,255,255,0.8);
-  cursor: pointer;
-  float: right;
-}
-	
-    /* Media Queries */
-    @media (max-width: 600px) {
-        .card {
-            width: 90%;
-        }
-
-        #quotation {
-            font-size: 1.5rem;
-            padding: 5px 20px;
-        }
-
-        button {
-            font-size: 0.7rem;
-        }
+    URL options (combine with &):
+      ?theme=dark    night-sky card (default)
+      ?theme=light   soft parchment card for light Notion pages
+      ?theme=clear   transparent background, follows the viewer's light/dark setting
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@400;500;600&family=Cormorant:ital,wght@0,400;0,500;1,400&family=Nunito+Sans:opsz,wght@6..12,300..600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: radial-gradient(120% 90% at 20% 0%, #2a3350 0%, #161b2e 45%, #0d1020 100%);
+      --text: #ecebf2;
+      --muted: rgba(236, 235, 242, 0.68);
+      --rule: rgba(236, 235, 242, 0.18);
+      --chip: rgba(255, 255, 255, 0.08);
+      --chip-hover: rgba(255, 255, 255, 0.16);
+      --stars: 1;
+    }
+    body.theme-light {
+      --bg: linear-gradient(160deg, #f6f2ea 0%, #ebe5da 100%);
+      --text: #2b2a33;
+      --muted: rgba(43, 42, 51, 0.66);
+      --rule: rgba(43, 42, 51, 0.16);
+      --chip: rgba(43, 42, 51, 0.06);
+      --chip-hover: rgba(43, 42, 51, 0.12);
+      --stars: 0;
+    }
+    body.theme-clear { --bg: transparent; --stars: 0; }
+    @media (prefers-color-scheme: light) {
+      body.theme-clear {
+        --text: #2b2a33; --muted: rgba(43, 42, 51, 0.66); --rule: rgba(43, 42, 51, 0.16);
+        --chip: rgba(43, 42, 51, 0.06); --chip-hover: rgba(43, 42, 51, 0.12);
+      }
     }
 
-    @media (max-width: 400px) {
-        .card {
-            width: 95%;
-        }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Nunito Sans", system-ui, sans-serif;
+      color: var(--text);
+      background: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        #quotation {
-            font-size: 1.2rem;
-            padding: 5px 15px;
-        }
+    .card {
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: center;
+      width: 100%; max-width: 600px; min-height: 100%;
+      padding: 26px 32px 20px;
+      border-radius: 14px;
+      background: var(--bg);
+      text-align: center;
+    }
+    body.theme-clear .card { border-radius: 0; }
 
-        button {
-            font-size: 0.6rem;
-        }	
+    .card::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--stars);
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+        radial-gradient(1px 1px at 78% 12%, #fff 50%, transparent 51%),
+        radial-gradient(1.4px 1.4px at 64% 86%, rgba(255,255,255,.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 93% 58%, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1px 1px at 30% 92%, rgba(255,255,255,.6) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 5% 68%, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1px 1px at 46% 7%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 86% 90%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 22% 44%, rgba(255,255,255,.35) 50%, transparent 51%),
+        radial-gradient(1px 1px at 70% 38%, rgba(255,255,255,.3) 50%, transparent 51%);
+    }
 
-</style>
+    .eyebrow {
+      position: relative;
+      font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--muted); margin: 0 0 14px;
+    }
+    .eyebrow .moon { font-size: 0.9rem; letter-spacing: 0; margin-right: 6px; vertical-align: -1px; }
+
+    blockquote { position: relative; margin: 0; }
+    #quotation {
+      font-family: "Cormorant Unicase", "Cormorant", serif; font-weight: 500;
+      font-size: 1.85rem; line-height: 1.2; margin: 0;
+      text-wrap: balance;
+      transition: opacity .45s ease, transform .45s ease;
+    }
+    #quotation.fading { opacity: 0; transform: translateY(4px); }
+
+    .footer {
+      position: relative;
+      display: flex; justify-content: center;
+      margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule);
+    }
+    button {
+      font: inherit; font-size: 0.78rem; letter-spacing: 0.04em;
+      color: var(--text); background: var(--chip);
+      border: 0; border-radius: 999px; padding: 6px 16px;
+      cursor: pointer; transition: background .2s ease;
+    }
+    button:hover, button:focus-visible { background: var(--chip-hover); outline: none; }
+
+    @media (max-width: 480px) {
+      .card { padding: 22px 20px 16px; }
+      #quotation { font-size: 1.45rem; }
+    }
+    @media (max-width: 340px) {
+      #quotation { font-size: 1.2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #quotation { transition: none; }
+    }
+  </style>
 </head>
 <body>
-  <div class="full-table">
-  <div class="table-cell">
-    
-    <div class="card">
-<blockquote>
-  <p id="quotation"></p>
-</blockquote>
-<button>New Affirmation</button>
-     </div>
+  <main class="card">
+    <p class="eyebrow"><span class="moon" aria-hidden="true">&#9790;&#xFE0E;</span>An affirmation for you</p>
+    <blockquote>
+      <p id="quotation" aria-live="polite"></p>
+    </blockquote>
+    <div class="footer">
+      <button type="button" id="next">Draw another</button>
     </div>
-    </div>
-  </body>
+  </main>
+
   <script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const theme = (q.get("theme") || "dark").toLowerCase();
+    document.body.classList.add("theme-" + (["dark", "light", "clear"].includes(theme) ? theme : "dark"));
+
     const quotes = [
-	{ 
-		"quote" : "I am a magnet for all that is good in this universe" 
-	},
-	{
-		"quote" : "What I think, I create; what I feel, I attract; what I imagine, I become"
-	},
-	{
-		"quote" : "I embrace the present moment, knowing it is all I truly have"
-	},
-	{
-		"quote" : "As a human soul, I am a product of perfect harmony and possibility"
-	},
-	{
-		"quote" : "I am a powerful creator and I have the world at my fingertips"
-	},
-	{
-		"quote" : "I belong to the Earth and she will protect me"
-	},
-	{
-		"quote" : "Everything in the Universe is within you. Ask all from yourself"
-	},
-	{
-		"quote" : "I am in charge of my own energy. I choose how I feel in every moment"
-	},
-  {
-		"quote" : "I am safe and supported, rooted in this present moment"
-	},
-  {
-		"quote" : "I have the power to create the life I want"
-	},
-{
-		"quote" : "I don't wait for opportunities, I create them"
-	},
-{
-		"quote" : "I'm always at the right place at the right time"
-	},
-  {
-		"quote" : "I surround myself with people who make me better"
-	},
-  {
-		"quote" : "Great things are coming my way"
-	},
-  {
-		"quote" : "I am grateful for the things I have and continue to receive"
-	},
-    {
-		"quote" : "Every day I am becoming a better version of myself"
-	},
-  {
-		"quote" : "When we're lost, magick calls us home"
-	},
-  {
-		"quote" : "I manifest desires quickly and effortlessly"
-	},
-  {
-		"quote" : "I am following my path. It is right for me"
-	},
-    {
-		"quote" : "My path is filled with knowledge, love, and prosperity"
-	},
-    {
-		"quote" : "My ancestors guide me"
-	},
-    {
-		"quote" : "Everything I do, I do with intent"
-	},
-  {
-		"quote" : "I heal myself and others"
-	},
-]
+      // the originals
+      "I am a magnet for all that is good in this universe",
+      "What I think, I create; what I feel, I attract; what I imagine, I become",
+      "I embrace the present moment, knowing it is all I truly have",
+      "As a human soul, I am a product of perfect harmony and possibility",
+      "I am a powerful creator and I have the world at my fingertips",
+      "I belong to the Earth and she will protect me",
+      "Everything in the Universe is within you. Ask all from yourself",
+      "I am in charge of my own energy. I choose how I feel in every moment",
+      "I am safe and supported, rooted in this present moment",
+      "I have the power to create the life I want",
+      "I don't wait for opportunities, I create them",
+      "I'm always at the right place at the right time",
+      "I surround myself with people who make me better",
+      "Great things are coming my way",
+      "I am grateful for the things I have and continue to receive",
+      "Every day I am becoming a better version of myself",
+      "When we're lost, magick calls us home",
+      "I manifest desires quickly and effortlessly",
+      "I am following my path. It is right for me",
+      "My path is filled with knowledge, love, and prosperity",
+      "My ancestors guide me",
+      "Everything I do, I do with intent",
+      "I heal myself and others",
+      // new for the grove
+      "I move with the seasons, and every season has its gift",
+      "I trust the slow magick of roots growing in the dark",
+      "Rest is sacred, and I allow myself to receive it",
+      "I return to my breath, my altar, my centre",
+      "Like the moon, I am whole even when only part of me is seen",
+      "My intuition is an old friend; I listen when she speaks",
+      "I release what is finished with gratitude, not regret",
+      "I tend my life the way I tend my garden: with patience and care",
+      "Small rituals, done with love, are powerful magick",
+      "My boundaries are a circle of protection I cast for myself",
+      "I am allowed to begin again at every new moon",
+      "The wild within me is wise, and I honour her",
+      "I am rooted like the oak and as free as the wind in its branches",
+      "My magick does not need to be perfect to be powerful",
+      "I carry the light of the hearth within me, even on the darkest night",
+      "I am held by the earth beneath me and the stars above me",
+      "I honour my cycles: the waxing, the waning, and the stillness between",
+      "What is meant for me will find its way, like water to the sea"
+    ];
 
-function randomQuote() {
-  let random = quotes[Math.floor(Math.random() * quotes.length)];
-  quotation.innerText = `“${random.quote}.”`;
-}
+    const el = document.getElementById("quotation");
+    let last = -1;
 
-randomQuote();
+    function pick() {
+      let i;
+      do { i = Math.floor(Math.random() * quotes.length); } while (i === last && quotes.length > 1);
+      last = i;
+      return `“${quotes[i]}.”`;
+    }
 
-document.querySelector("button").addEventListener('click', randomQuote)
+    function show(animate) {
+      const text = pick();
+      if (!animate || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = text; return; }
+      el.classList.add("fading");
+      setTimeout(() => { el.textContent = text; el.classList.remove("fading"); }, 450);
+    }
+
+    show(false);
+    document.getElementById("next").addEventListener("click", () => show(true));
+  })();
   </script>
+</body>
 </html>
