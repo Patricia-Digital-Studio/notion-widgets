@@ -69,7 +69,7 @@
 
     // width × height in CSS px (exported at SCALE×)
     const SIZES = {
-      column: { w: 800, h: 360, label: "Column (20:9)" },
+      column: { w: 800, h: 300, label: "Column (8:3)" },
       banner: { w: 1800, h: 300, label: "Full-width banner (6:1)" },
       wide:   { w: 1500, h: 400, label: "Wide (15:4)" }
     };
@@ -122,12 +122,12 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
       // size the title to the canvas: as large as the height allows, but never wider than 78% of the width
-      let titleSize = h * 0.26;
+      let titleSize = h * 0.36;
       ctx.font = `500 ${titleSize}px "Cormorant Unicase", "Cormorant", Georgia, serif`;
       ctx.letterSpacing = "0px";
       const measured = ctx.measureText(d.title || " ").width;
-      if (measured > w * 0.78) titleSize *= (w * 0.78) / measured;
-      const textHalfW = Math.max(ctx.measureText(d.title || " ").width * (titleSize / (h * 0.26)), titleSize * 3.6) / 2;
+      if (measured > w * 0.86) titleSize *= (w * 0.86) / measured;
+      const textHalfW = Math.max(ctx.measureText(d.title || " ").width * (titleSize / (h * 0.36)), titleSize * 3.6) / 2;
 
       if (theme.stars) {
         const rand = rng(d.title + d.size);
@@ -137,7 +137,7 @@
           // keep the centre text zone a little calmer
           const dx = Math.abs(x - w / 2) / (w * 0.3), dy = Math.abs(y - h / 2) / (h * 0.4);
           if (dx < 1 && dy < 1 && rand() < 0.65) continue;
-          if (Math.abs(x - w / 2) < textHalfW + 12 && Math.abs(y - h / 2) < h * 0.36) continue; // never behind the text
+          if (Math.abs(x - w / 2) < textHalfW + 12 && Math.abs(y - h / 2) < h * 0.42) continue; // never behind the text
           const r = rand() < 0.92 ? 0.4 + rand() * 0.7 : 1.1 + rand() * 0.6;
           ctx.globalAlpha = 0.25 + rand() * 0.6;
           ctx.fillStyle = "#fff";
@@ -158,8 +158,8 @@
 
       // text block
       const eyebrowSize = Math.max(titleSize * 0.22, h * 0.07);
-      const gap = titleSize * 0.32;
-      const ornamentH = titleSize * 0.22;
+      const gap = titleSize * 0.2;
+      const ornamentH = titleSize * 0.18;
       const blockH = eyebrowSize + gap + titleSize + gap * 1.1 + ornamentH;
       let y = (h - blockH) / 2;
 
@@ -180,7 +180,7 @@
       y += titleSize + gap * 1.1;
 
       // ornament: line ✦ line
-      const lineW = titleSize * 1.6, cy = y + ornamentH / 2;
+      const lineW = titleSize * 1.1, cy = y + ornamentH / 2;
       ctx.strokeStyle = theme.rule; ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(w / 2 - ornamentH - lineW, cy); ctx.lineTo(w / 2 - ornamentH * 1.4, cy);
