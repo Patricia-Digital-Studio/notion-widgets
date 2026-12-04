@@ -1,52 +1,380 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Moon Phase Widget</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Cormorant+Unicase:wght@300;400;500;600;700&family=Cormorant:ital,wght@0,300..700;1,300..700&family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap" rel="stylesheet">
-    <style>
-      
-        /*CSS RESETS*/
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moon Phase Widget</title>
+  <!--
+    Wyldwood Grove · Moon Phase Widget
+    Self-contained: every value is calculated in the browser (Meeus, "Astronomical Algorithms").
+    No API, no hotlinked images — nothing on another server can break it.
 
-body{
-    display: flex;
-    justify-content: top;
-    align-items: center;
-    flex-direction: column;
-}
+    URL options (combine with &):
+      ?theme=dark      night-sky card (default)
+      ?theme=light     soft parchment card for light Notion pages
+      ?theme=clear     transparent background, follows the viewer's light/dark setting
+      ?hemisphere=south  mirror the moon for southern-hemisphere viewers
+      ?compact         moon + phase name only
+      ?intention=off   hide the phase intention line
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@400;500;600&family=Cormorant:ital,wght@0,400;0,500;1,400&family=Nunito+Sans:opsz,wght@6..12,300..600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: radial-gradient(120% 90% at 20% 0%, #2a3350 0%, #161b2e 45%, #0d1020 100%);
+      --text: #ecebf2;
+      --muted: rgba(236, 235, 242, 0.68);
+      --rule: rgba(236, 235, 242, 0.18);
+      --chip: rgba(255, 255, 255, 0.08);
+      --accent: #b9c4d9;
+      --moon-shadow: #0b0e1a;
+      --moon-shadow-opacity: 0.9;
+      --glow: rgba(220, 225, 240, 0.35);
+      --limb: transparent;
+      --stars: 1;
+    }
+    body.theme-light {
+      --bg: linear-gradient(160deg, #f6f2ea 0%, #ebe5da 100%);
+      --text: #2b2a33;
+      --muted: rgba(43, 42, 51, 0.66);
+      --rule: rgba(43, 42, 51, 0.16);
+      --chip: rgba(43, 42, 51, 0.06);
+      --accent: #5f6b5a;
+      --moon-shadow: #3a3d4f;
+      --moon-shadow-opacity: 0.92;
+      --glow: rgba(60, 60, 90, 0.10);
+      --limb: rgba(43, 42, 51, 0.28);
+      --stars: 0;
+    }
+    body.theme-clear { --bg: transparent; --stars: 0; --glow: rgba(160, 165, 190, 0.18); }
+    @media (prefers-color-scheme: light) {
+      body.theme-clear {
+        --text: #2b2a33; --muted: rgba(43, 42, 51, 0.66); --rule: rgba(43, 42, 51, 0.16);
+        --chip: rgba(43, 42, 51, 0.06); --accent: #5f6b5a; --moon-shadow: #3a3d4f;
+        --moon-shadow-opacity: 0.92; --limb: rgba(43, 42, 51, 0.28);
+      }
+    }
 
-h1 {
-    margin-top: 0;
-}
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Nunito Sans", system-ui, sans-serif;
+      color: var(--text);
+      background: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
 
+    .card {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 28px;
+      width: 100%; max-width: 560px; min-height: 100%;
+      padding: 24px 28px;
+      border-radius: 14px;
+      background: var(--bg);
+    }
+    body.theme-clear .card { border-radius: 0; }
 
-/*CSS START*/
+    /* hand-placed stars, no image needed */
+    .card::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--stars);
+      background-image:
+        radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+        radial-gradient(1px 1px at 78% 12%, #fff 50%, transparent 51%),
+        radial-gradient(1.4px 1.4px at 64% 82%, rgba(255,255,255,.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 91% 58%, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1px 1px at 35% 90%, rgba(255,255,255,.6) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 6% 72%, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1px 1px at 48% 8%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 86% 90%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 55% 40%, rgba(255,255,255,.35) 50%, transparent 51%);
+    }
 
-.full-table {
-    display: table;
-    height: 100%;
-    width: 100%;
-}
+    .moon-wrap { position: relative; flex: 0 0 auto; width: 132px; height: 132px; }
+    .moon-wrap svg { width: 100%; height: 100%; overflow: visible; display: block; }
 
-.table-cell {
-    display: table-cell;
-    vertical-align: middle;
-    text-align: center;
-}
-    </style>
+    .info { position: relative; flex: 1 1 auto; min-width: 0; }
+    .eyebrow {
+      font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--muted); margin: 0 0 4px;
+    }
+    .phase {
+      font-family: "Cormorant Unicase", "Cormorant", serif; font-weight: 500;
+      font-size: 1.9rem; line-height: 1.05; margin: 0;
+    }
+    .intention {
+      font-family: "Cormorant", serif; font-style: italic;
+      font-size: 1.08rem; color: var(--muted); margin: 4px 0 0;
+    }
+    .stats {
+      display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none;
+    }
+    .stats li {
+      font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: var(--chip);
+      white-space: nowrap;
+    }
+    .glyph { font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", serif; }
+    .next {
+      display: grid; grid-template-columns: auto 1fr; gap: 2px 12px;
+      margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--rule);
+      font-size: 0.8rem;
+    }
+    .next dt { color: var(--muted); }
+    .next dd { margin: 0; }
+
+    body.compact .intention, body.compact .stats, body.compact .next, body.compact .eyebrow { display: none; }
+    body.compact .card { gap: 18px; padding: 16px 20px; }
+    body.compact .moon-wrap { width: 72px; height: 72px; }
+    body.compact .phase { font-size: 1.5rem; }
+    body.no-intention .intention { display: none; }
+
+    /* narrow Notion columns: stack */
+    @media (max-width: 420px) {
+      .card { flex-direction: column; text-align: center; gap: 16px; padding: 22px 18px; }
+      .stats { justify-content: center; }
+      .next { text-align: left; max-width: 260px; margin-left: auto; margin-right: auto; }
+      body.compact .card { flex-direction: row; text-align: left; }
+    }
+  </style>
 </head>
 <body>
-    <div class="full-table">
-  <div class="table-cell">
-   <a target="blank"
-	style="text-decoration:none;"
-	href="https://moonphase.guide/">
-		<img src="https://moonphase.guide/module/MREFVd3kwaFRkcUpJR0oxclNyTTJmWE1TSm1iRlBWTEpoZFpUbHdQeDB5NmZaQVpWSDhqM05lcEU4K2xzazRMOVlxbGl4WUVZazJoYVFKelp0T2c5bkE9PQ.png" />
- </a>
-      </div>
+  <main class="card" aria-live="polite">
+    <div class="moon-wrap">
+      <svg viewBox="-60 -60 120 120" role="img" aria-labelledby="phaseName">
+        <defs>
+          <radialGradient id="moonSurface" cx="38%" cy="35%" r="75%">
+            <stop offset="0%" stop-color="#fbf8f0"/>
+            <stop offset="60%" stop-color="#e4e0d6"/>
+            <stop offset="100%" stop-color="#bdb8ad"/>
+          </radialGradient>
+          <radialGradient id="glow" r="50%">
+            <stop offset="55%" stop-color="var(--glow)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+          <clipPath id="disk"><circle r="50"/></clipPath>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="1.1"/>
+          </filter>
+        </defs>
+        <circle id="halo" r="60" fill="url(#glow)"/>
+        <g id="moonBody">
+          <circle r="50" fill="url(#moonSurface)"/>
+          <!-- maria: loose impressions, not a map -->
+          <g fill="#8f8a80" opacity="0.28">
+            <ellipse cx="-14" cy="-18" rx="13" ry="10"/>
+            <ellipse cx="6" cy="-24" rx="9" ry="7"/>
+            <ellipse cx="16" cy="-6" rx="10" ry="12"/>
+            <ellipse cx="-22" cy="6" rx="10" ry="14"/>
+            <ellipse cx="-4" cy="10" rx="8" ry="6"/>
+            <ellipse cx="22" cy="20" rx="6" ry="5"/>
+            <circle cx="-6" cy="34" r="4"/>
+          </g>
+          <g fill="none" stroke="#a39e93" stroke-width="0.8" opacity="0.35">
+            <circle cx="-8" cy="36" r="3.4"/>
+            <circle cx="30" cy="-28" r="2.6"/>
+            <circle cx="34" cy="4" r="2"/>
+            <circle cx="-34" cy="-24" r="2.2"/>
+          </g>
+          <path id="shadow" clip-path="url(#disk)" filter="url(#soft)"
+                fill="var(--moon-shadow)" style="fill-opacity: var(--moon-shadow-opacity)"/>
+          <circle r="50" fill="none" stroke="var(--limb)" stroke-width="0.9"/>
+        </g>
+      </svg>
     </div>
+
+    <section class="info">
+      <p class="eyebrow" id="today">Tonight</p>
+      <h1 class="phase" id="phaseName">—</h1>
+      <p class="intention" id="intention"></p>
+      <ul class="stats">
+        <li id="illum">—</li>
+        <li id="sign">—</li>
+        <li id="age">—</li>
+      </ul>
+      <dl class="next">
+        <dt>Full Moon</dt><dd id="nextFull">—</dd>
+        <dt>New Moon</dt><dd id="nextNew">—</dd>
+      </dl>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    // ---------- options ----------
+    const q = new URLSearchParams(location.search);
+    const theme = (q.get("theme") || "dark").toLowerCase();
+    document.body.classList.add("theme-" + (["dark", "light", "clear"].includes(theme) ? theme : "dark"));
+    if (q.has("compact")) document.body.classList.add("compact");
+    if (q.get("intention") === "off") document.body.classList.add("no-intention");
+    const south = (q.get("hemisphere") || "").toLowerCase().startsWith("s");
+
+    // ---------- astronomy helpers ----------
+    const rad = d => d * Math.PI / 180;
+    const norm = d => ((d % 360) + 360) % 360;
+    const sin = d => Math.sin(rad(d));
+    const cos = d => Math.cos(rad(d));
+    const toJD = date => date.getTime() / 86400000 + 2440587.5;
+    const fromJD = jd => new Date((jd - 2440587.5) * 86400000);
+    const DELTA_T = 69 / 86400; // TT − UT, ~69 s in the 2020s
+
+    // Sun & Moon apparent ecliptic longitude (Meeus ch. 25 & 47, main terms; ~0.05° accuracy)
+    function longitudes(jd) {
+      const T = (jd + DELTA_T - 2451545) / 36525;
+      // Sun
+      const L0 = 280.46646 + 36000.76983 * T;
+      const Ms = 357.52911 + 35999.05029 * T;
+      const C = (1.914602 - 0.004817 * T) * sin(Ms) + (0.019993 - 0.000101 * T) * sin(2 * Ms) + 0.000289 * sin(3 * Ms);
+      const sun = norm(L0 + C);
+      // Moon
+      const Lp = 218.3164477 + 481267.88123421 * T;
+      const D = 297.8501921 + 445267.1114034 * T;
+      const M = 357.5291092 + 35999.0502909 * T;
+      const Mp = 134.9633964 + 477198.8675055 * T;
+      const F = 93.2720950 + 483202.0175233 * T;
+      const E = 1 - 0.002516 * T;
+      const moon = norm(Lp
+        + 6.288774 * sin(Mp) + 1.274027 * sin(2 * D - Mp) + 0.658314 * sin(2 * D)
+        + 0.213618 * sin(2 * Mp) - 0.185116 * E * sin(M) - 0.114332 * sin(2 * F)
+        + 0.058793 * sin(2 * D - 2 * Mp) + 0.057066 * E * sin(2 * D - M - Mp)
+        + 0.053322 * sin(2 * D + Mp) + 0.045758 * E * sin(2 * D - M)
+        - 0.040923 * E * sin(M - Mp) - 0.034720 * sin(D) - 0.030383 * E * sin(M + Mp)
+        + 0.015327 * sin(2 * D - 2 * F) - 0.012528 * sin(Mp + 2 * F) + 0.010980 * sin(Mp - 2 * F)
+        + 0.010675 * sin(4 * D - Mp) + 0.010034 * sin(3 * Mp) + 0.008548 * sin(4 * D - 2 * Mp)
+        - 0.007888 * E * sin(2 * D + M - Mp) - 0.006766 * E * sin(2 * D + M)
+        - 0.005163 * sin(D - Mp) + 0.004987 * E * sin(D + M) + 0.004036 * E * sin(2 * D - M + Mp));
+      return { sun, moon };
+    }
+
+    // Exact time of new (frac 0) or full (frac 0.5) moon for lunation k (Meeus ch. 49), returns JD (UT)
+    function truePhase(k, full) {
+      const T = k / 1236.85, T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+      let jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * T2 - 0.00000015 * T3 + 0.00000000073 * T4;
+      const E = 1 - 0.002516 * T - 0.0000074 * T2;
+      const M = 2.5534 + 29.1053567 * k - 0.0000014 * T2 - 0.00000011 * T3;
+      const Mp = 201.5643 + 385.81693528 * k + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4;
+      const F = 160.7108 + 390.67050284 * k - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4;
+      const O = 124.7746 - 1.56375588 * k + 0.0020672 * T2 + 0.00000215 * T3;
+      const c = full
+        ? [-0.40614, 0.17302, 0.01614, 0.01043, 0.00734, -0.00515, 0.00209]
+        : [-0.40720, 0.17241, 0.01608, 0.01039, 0.00739, -0.00514, 0.00208];
+      jde += c[0] * sin(Mp) + c[1] * E * sin(M) + c[2] * sin(2 * Mp) + c[3] * sin(2 * F)
+        + c[4] * E * sin(Mp - M) + c[5] * E * sin(Mp + M) + c[6] * E * E * sin(2 * M)
+        - 0.00111 * sin(Mp - 2 * F) - 0.00057 * sin(Mp + 2 * F) + 0.00056 * E * sin(2 * Mp + M)
+        - 0.00042 * sin(3 * Mp) + 0.00042 * E * sin(M + 2 * F) + 0.00038 * E * sin(M - 2 * F)
+        - 0.00024 * E * sin(2 * Mp - M) - 0.00017 * sin(O) - 0.00007 * sin(Mp + 2 * M)
+        + 0.00004 * sin(2 * Mp - 2 * F) + 0.00004 * sin(3 * M) + 0.00003 * sin(Mp + M - 2 * F)
+        + 0.00003 * sin(2 * Mp + 2 * F) - 0.00003 * sin(Mp + M + 2 * F) + 0.00003 * sin(Mp - M + 2 * F)
+        - 0.00002 * sin(Mp - M - 2 * F) - 0.00002 * sin(3 * Mp + M) + 0.00002 * sin(4 * Mp);
+      // planetary arguments
+      const A = [
+        [299.77 + 0.107408 * k - 0.009173 * T2, 0.000325], [251.88 + 0.016321 * k, 0.000165],
+        [251.83 + 26.651886 * k, 0.000164], [349.42 + 36.412478 * k, 0.000126],
+        [84.66 + 18.206239 * k, 0.000110], [141.74 + 53.303771 * k, 0.000062],
+        [207.14 + 2.453732 * k, 0.000060], [154.84 + 7.30686 * k, 0.000056],
+        [34.52 + 27.261239 * k, 0.000047], [207.19 + 0.121824 * k, 0.000042],
+        [291.34 + 1.844379 * k, 0.000040], [161.72 + 24.198154 * k, 0.000037],
+        [239.56 + 25.513099 * k, 0.000035], [331.55 + 3.592518 * k, 0.000023]
+      ];
+      for (const [a, coef] of A) jde += coef * sin(a);
+      return jde - DELTA_T;
+    }
+
+    // previous new moon, next new moon, next full moon relative to jd
+    function lunation(jd) {
+      let k = Math.floor((jd - 2451550.09766) / 29.530588861) - 1;
+      while (truePhase(k + 1, false) <= jd) k++;
+      const prevNew = truePhase(k, false);
+      const nextNew = truePhase(k + 1, false);
+      let full = truePhase(k + 0.5, true);
+      if (full <= jd) full = truePhase(k + 1.5, true);
+      return { prevNew, nextNew, nextFull: full };
+    }
+
+    // ---------- wording ----------
+    const PHASES = {
+      "New Moon":        "Plant your intentions in the dark soil",
+      "Waxing Crescent": "Gather, begin, take the first small step",
+      "First Quarter":   "Act, adjust, keep the flame tended",
+      "Waxing Gibbous":  "Refine and nurture what is growing",
+      "Full Moon":       "Celebrate, charge, see clearly",
+      "Waning Gibbous":  "Give thanks and share what you've learned",
+      "Last Quarter":    "Release what no longer serves",
+      "Waning Crescent": "Rest, reflect, return to yourself"
+    };
+    const SIGNS = [
+      ["Aries", "♈"], ["Taurus", "♉"], ["Gemini", "♊"], ["Cancer", "♋"],
+      ["Leo", "♌"], ["Virgo", "♍"], ["Libra", "♎"], ["Scorpio", "♏"],
+      ["Sagittarius", "♐"], ["Capricorn", "♑"], ["Aquarius", "♒"], ["Pisces", "♓"]
+    ];
+
+    // principal phases get a ±~1 day window (the Moon gains ~12.2° on the Sun per day)
+    function phaseName(elong) {
+      const w = 12.2;
+      if (elong < w || elong > 360 - w) return "New Moon";
+      if (Math.abs(elong - 90) < w) return "First Quarter";
+      if (Math.abs(elong - 180) < w) return "Full Moon";
+      if (Math.abs(elong - 270) < w) return "Last Quarter";
+      if (elong < 90) return "Waxing Crescent";
+      if (elong < 180) return "Waxing Gibbous";
+      if (elong < 270) return "Waning Gibbous";
+      return "Waning Crescent";
+    }
+
+    // ---------- drawing ----------
+    // Shadow = unlit limb (half circle) + terminator (half ellipse, x-radius r·|cos elong|)
+    function shadowPath(elong) {
+      const r = 50;
+      const waxing = elong < 180;
+      const crescent = elong < 90 || elong > 270;
+      const rx = Math.abs(r * cos(elong)).toFixed(3);
+      // drawn for a waxing moon (lit on the right), mirrored below for waning
+      const sweep = crescent ? 0 : 1;
+      const d = `M0,-${r} A${r},${r} 0 0 0 0,${r} A${rx},${r} 0 0 ${sweep} 0,-${r} Z`;
+      let mirror = !waxing;
+      if (south) mirror = !mirror;
+      return { d, transform: mirror ? "scale(-1,1)" : "" };
+    }
+
+    const fmt = new Intl.DateTimeFormat(undefined, {
+      weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+    });
+    const fmtToday = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
+    const $ = id => document.getElementById(id);
+
+    function render() {
+      const now = new Date();
+      const jd = toJD(now);
+      const { sun, moon } = longitudes(jd);
+      const elong = norm(moon - sun);
+      const illum = (1 - cos(elong)) / 2;
+      const name = phaseName(elong);
+      const lun = lunation(jd);
+      const age = jd - lun.prevNew;
+      const [signName, glyph] = SIGNS[Math.floor(moon / 30)];
+
+      const s = shadowPath(elong);
+      const shadow = $("shadow");
+      shadow.setAttribute("d", s.d);
+      shadow.setAttribute("transform", s.transform);
+      // no shadow path at all within a hair of full, to avoid a hairline artefact
+      shadow.style.display = illum > 0.995 ? "none" : "";
+
+      $("today").textContent = fmtToday.format(now);
+      $("phaseName").textContent = name;
+      $("intention").textContent = PHASES[name];
+      $("illum").textContent = `${Math.round(illum * 100)}% illuminated`;
+      $("sign").innerHTML = `Moon in <span class="glyph">${glyph}︎</span> ${signName}`;
+      $("age").textContent = `Day ${Math.floor(age) + 1} of ${(lun.nextNew - lun.prevNew).toFixed(1)}`;
+      $("nextFull").textContent = fmt.format(fromJD(lun.nextFull));
+      $("nextNew").textContent = fmt.format(fromJD(lun.nextNew));
+      document.title = `${name} · ${Math.round(illum * 100)}%`;
+    }
+
+    render();
+    setInterval(render, 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+  })();
+  </script>
 </body>
 </html>
