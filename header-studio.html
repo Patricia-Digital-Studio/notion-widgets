@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Header Studio · Wyldwood Grove</title>
+  <!--
+    Wyldwood Grove · Header Studio
+    Renders Notion header images in the browser (so the real web fonts are used) and downloads them as PNG.
+    Edit the PRESETS list below to change the default headers; add themes to THEMES (light comes next).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@400;500;600&family=Nunito+Sans:opsz,wght@6..12,300..600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 32px 24px 64px;
+      font-family: "Nunito Sans", system-ui, sans-serif; font-size: 14px;
+      background: #0d1020; color: #ecebf2;
+    }
+    header.top { max-width: 1100px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+    h1 { font-family: "Cormorant Unicase", serif; font-weight: 500; font-size: 2rem; margin: 0; }
+    .hint { color: rgba(236,235,242,.6); margin: 4px 0 0; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, select, input {
+      font: inherit; color: inherit; border: 0; border-radius: 999px;
+      background: rgba(255,255,255,.08); padding: 7px 14px;
+    }
+    button { cursor: pointer; }
+    button:hover { background: rgba(255,255,255,.16); }
+    button.primary { background: #d9dcec; color: #161b2e; }
+    button.primary:hover { background: #fff; }
+    input { border-radius: 8px; width: 100%; }
+    select { border-radius: 8px; }
+    .grid { max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
+    .item { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 14px; }
+    .item canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .controls { display: grid; grid-template-columns: 1fr 1.4fr 150px auto auto; gap: 8px; margin-top: 12px; align-items: center; }
+    .controls label { display: none; }
+    @media (max-width: 760px) { .controls { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Header Studio</h1>
+      <p class="hint">Edit the text, then download. Images are exported at 2× for crisp display in Notion.</p>
+    </div>
+    <div class="actions">
+      <select id="theme" aria-label="Theme"></select>
+      <button id="add">+ Add header</button>
+      <button id="all" class="primary">Download all</button>
+    </div>
+  </header>
+  <main class="grid" id="grid"></main>
+
+  <script>
+  (() => {
+    // ---------- edit me ----------
+    const PRESETS = [
+      { file: "compendium-banner", eyebrow: "Your living grimoire", title: "The Witch’s Compendium", size: "banner" },
+      { file: "intentions",        eyebrow: "Today",                title: "Intentions",             size: "column" },
+      { file: "divination",        eyebrow: "Read the signs",       title: "Divination",             size: "column" },
+      { file: "the-craft",         eyebrow: "Grimoire",             title: "The Craft",              size: "column" },
+      { file: "astrology",         eyebrow: "As above, so below",   title: "Astrology",              size: "column" },
+      { file: "astro-calendar",    eyebrow: "The year ahead",       title: "Astro Calendar",         size: "banner" }
+    ];
+
+    // width × height in CSS px (exported at SCALE×)
+    const SIZES = {
+      column: { w: 800, h: 360, label: "Column (20:9)" },
+      banner: { w: 1800, h: 300, label: "Full-width banner (6:1)" },
+      wide:   { w: 1500, h: 400, label: "Wide (15:4)" }
+    };
+    const SCALE = 2;
+
+    const THEMES = {
+      night: {
+        label: "Night sky",
+        bg: [[0, "#2a3350"], [0.45, "#161b2e"], [1, "#0d1020"]],
+        text: "#ecebf2", muted: "rgba(236,235,242,0.66)", rule: "rgba(236,235,242,0.32)",
+        stars: true
+      }
+      // light: { ... }  ← Wyldwood light headers, next month
+    };
+    // -----------------------------
+
+    const grid = document.getElementById("grid");
+    const themeSel = document.getElementById("theme");
+    for (const [k, t] of Object.entries(THEMES)) themeSel.add(new Option(t.label, k));
+    let theme = THEMES[themeSel.value];
+
+    // stable random per header, so each one gets its own sky that never shifts between renders
+    function rng(seedStr) {
+      let h = 1779033703 ^ seedStr.length;
+      for (let i = 0; i < seedStr.length; i++) { h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+      return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+    }
+
+    function sparkle(ctx, x, y, r, color) {
+      // four-point star
+      ctx.save(); ctx.translate(x, y); ctx.fillStyle = color; ctx.beginPath();
+      ctx.moveTo(0, -r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.quadraticCurveTo(0, 0, 0, r);
+      ctx.quadraticCurveTo(0, 0, -r, 0); ctx.quadraticCurveTo(0, 0, 0, -r); ctx.fill(); ctx.restore();
+    }
+
+    function draw(canvas, d) {
+      const { w, h } = SIZES[d.size];
+      canvas.width = w * SCALE; canvas.height = h * SCALE;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // rounded card, matching the widgets
+      const radius = Math.min(28, h * 0.09);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(0, 0, w, h, radius); ctx.clip();
+
+      const g = ctx.createRadialGradient(w * 0.2, 0, 0, w * 0.2, 0, Math.hypot(w, h) * 0.95);
+      for (const [o, c] of theme.bg) g.addColorStop(o, c);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+      // size the title to the canvas: as large as the height allows, but never wider than 78% of the width
+      let titleSize = h * 0.26;
+      ctx.font = `500 ${titleSize}px "Cormorant Unicase", "Cormorant", Georgia, serif`;
+      ctx.letterSpacing = "0px";
+      const measured = ctx.measureText(d.title || " ").width;
+      if (measured > w * 0.78) titleSize *= (w * 0.78) / measured;
+      const textHalfW = Math.max(ctx.measureText(d.title || " ").width * (titleSize / (h * 0.26)), titleSize * 3.6) / 2;
+
+      if (theme.stars) {
+        const rand = rng(d.title + d.size);
+        const count = Math.round((w * h) / 2600);
+        for (let i = 0; i < count; i++) {
+          const x = rand() * w, y = rand() * h;
+          // keep the centre text zone a little calmer
+          const dx = Math.abs(x - w / 2) / (w * 0.3), dy = Math.abs(y - h / 2) / (h * 0.4);
+          if (dx < 1 && dy < 1 && rand() < 0.65) continue;
+          if (Math.abs(x - w / 2) < textHalfW + 12 && Math.abs(y - h / 2) < h * 0.36) continue; // never behind the text
+          const r = rand() < 0.92 ? 0.4 + rand() * 0.7 : 1.1 + rand() * 0.6;
+          ctx.globalAlpha = 0.25 + rand() * 0.6;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        // a few soft, brighter stars
+        for (let i = 0; i < 4; i++) {
+          let x = rand() * w, y = rand() * h;
+          if (Math.abs(x - w / 2) < w * 0.28) x = x < w / 2 ? x - w * 0.28 : x + w * 0.28;
+          x = Math.min(w - 20, Math.max(20, x));
+          const glow = ctx.createRadialGradient(x, y, 0, x, y, 14);
+          glow.addColorStop(0, "rgba(255,255,255,0.35)"); glow.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.globalAlpha = 1; ctx.fillStyle = glow; ctx.fillRect(x - 14, y - 14, 28, 28);
+          sparkle(ctx, x, y, 3.2 + rand() * 2, "rgba(255,255,255,0.85)");
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // text block
+      const eyebrowSize = Math.max(13, titleSize * 0.22);
+      const gap = titleSize * 0.32;
+      const ornamentH = titleSize * 0.22;
+      const blockH = eyebrowSize + gap + titleSize + gap * 1.1 + ornamentH;
+      let y = (h - blockH) / 2;
+
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+
+      if (d.eyebrow) {
+        ctx.font = `500 ${eyebrowSize}px "Nunito Sans", system-ui, sans-serif`;
+        ctx.letterSpacing = `${eyebrowSize * 0.22}px`;
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(d.eyebrow.toUpperCase(), w / 2 + eyebrowSize * 0.11, y);
+      }
+      y += eyebrowSize + gap;
+
+      ctx.font = `500 ${titleSize}px "Cormorant Unicase", "Cormorant", Georgia, serif`;
+      ctx.letterSpacing = "0px";
+      ctx.fillStyle = theme.text;
+      ctx.fillText(d.title, w / 2, y);
+      y += titleSize + gap * 1.1;
+
+      // ornament: line ✦ line
+      const lineW = titleSize * 1.6, cy = y + ornamentH / 2;
+      ctx.strokeStyle = theme.rule; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - ornamentH - lineW, cy); ctx.lineTo(w / 2 - ornamentH * 1.4, cy);
+      ctx.moveTo(w / 2 + ornamentH * 1.4, cy); ctx.lineTo(w / 2 + ornamentH + lineW, cy);
+      ctx.stroke();
+      sparkle(ctx, w / 2, cy, ornamentH * 0.55, theme.muted);
+
+      ctx.restore();
+    }
+
+    function slug(s) {
+      return s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "header";
+    }
+
+    function download(canvas, name) {
+      return new Promise(res => canvas.toBlob(b => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(b); a.download = `${name}.png`; a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); res(); }, 400);
+      }, "image/png"));
+    }
+
+    const items = [];
+    function addItem(d) {
+      const el = document.createElement("section");
+      el.className = "item";
+      el.innerHTML = `
+        <canvas></canvas>
+        <div class="controls">
+          <input class="eyebrow" placeholder="Eyebrow (optional)" aria-label="Eyebrow">
+          <input class="title" placeholder="Title" aria-label="Title">
+          <select class="size" aria-label="Size">${Object.entries(SIZES).map(([k, s]) => `<option value="${k}">${s.label}</option>`).join("")}</select>
+          <button class="dl">Download</button>
+          <button class="rm" title="Remove" aria-label="Remove">✕</button>
+        </div>`;
+      const canvas = el.querySelector("canvas");
+      const inEyebrow = el.querySelector(".eyebrow"), inTitle = el.querySelector(".title"), inSize = el.querySelector(".size");
+      inEyebrow.value = d.eyebrow; inTitle.value = d.title; inSize.value = d.size;
+      const state = { d, canvas, render: () => draw(canvas, d) };
+      inEyebrow.oninput = () => { d.eyebrow = inEyebrow.value; state.render(); };
+      inTitle.oninput = () => { d.title = inTitle.value; d.file = slug(d.title); state.render(); };
+      inSize.onchange = () => { d.size = inSize.value; state.render(); };
+      el.querySelector(".dl").onclick = () => download(canvas, `${d.file || slug(d.title)}-${themeSel.value}`);
+      el.querySelector(".rm").onclick = () => { el.remove(); items.splice(items.indexOf(state), 1); };
+      grid.appendChild(el); items.push(state); state.render();
+    }
+
+    document.getElementById("add").onclick = () => addItem({ file: "", eyebrow: "", title: "New Header", size: "column" });
+    document.getElementById("all").onclick = async () => {
+      for (const it of items) await download(it.canvas, `${it.d.file || slug(it.d.title)}-${themeSel.value}`);
+    };
+    themeSel.onchange = () => { theme = THEMES[themeSel.value]; items.forEach(i => i.render()); };
+
+    // wait for the web fonts before the first render, so canvas text uses Cormorant, not a fallback
+    const fontsReady = Promise.all([
+      document.fonts.load('500 64px "Cormorant Unicase"'),
+      document.fonts.load('500 16px "Nunito Sans"')
+    ]).catch(() => {});
+    Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]).then(() => {
+      PRESETS.forEach(p => addItem({ ...p }));
+      document.fonts.ready.then(() => items.forEach(i => i.render()));
+    });
+  })();
+  </script>
+</body>
+</html>
